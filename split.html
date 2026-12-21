@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>الفاتورة والنسبة</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; min-height: 100vh; padding: 16px 16px 40px;
+  background: #0f172a; color: #e2e8f0;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+.wrap { max-width: 460px; margin: 0 auto; }
+.back { display: inline-block; color: #38bdf8; text-decoration: none; font-size: 15px; padding: 6px 0; }
+h1 { font-size: 22px; margin: 6px 0 16px; text-align: center; }
+.box { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.row:last-child { margin-bottom: 0; }
+label.f { display: block; font-size: 14px; color: #94a3b8; margin-bottom: 6px; }
+input, select {
+  width: 100%; padding: 13px; font-size: 17px; font-family: inherit;
+  background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px;
+}
+input:focus, select:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+button {
+  padding: 14px; font-size: 16px; font-weight: bold; border: 0; border-radius: 14px;
+  cursor: pointer; font-family: inherit; background: #334155; color: #e2e8f0;
+}
+button:active { transform: scale(.97); }
+button.main { background: #38bdf8; color: #0f172a; }
+button.danger { background: #7f1d1d; color: #fecaca; }
+.grow { flex: 1; }
+.big { font-size: 34px; font-weight: bold; text-align: center; color: #f8fafc; word-break: break-all; }
+.muted { color: #94a3b8; font-size: 14px; }
+.center { text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 9px 14px; font-size: 15px; border-radius: 20px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; }
+.chip.on { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+.res { direction: ltr; font-weight: bold; color: #f8fafc; }
+.tot { font-size: 30px; color: #38bdf8; }
+.two { display: flex; gap: 10px; }
+.two > div { flex: 1; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← الرئيسية</a>
+  <h1>🧾 الفاتورة والنسبة</h1>
+
+  <div class="box">
+    <h2>تقسيم الحساب</h2>
+    <label class="f">مبلغ الفاتورة</label>
+    <input id="bill" type="number" inputmode="decimal" step="any" placeholder="0">
+    <div style="height:10px"></div>
+    <div class="two">
+      <div><label class="f">البقشيش %</label><input id="tip" type="number" inputmode="decimal" step="any" value="0"></div>
+      <div><label class="f">عدد الأشخاص</label><input id="ppl" type="number" inputmode="numeric" min="1" value="2"></div>
+    </div>
+    <div class="chips" style="margin-top:10px">
+      <button class="chip" data-t="0">0%</button><button class="chip" data-t="5">5%</button>
+      <button class="chip" data-t="10">10%</button><button class="chip" data-t="15">15%</button>
+    </div>
+    <div style="height:14px"></div>
+    <div class="row"><span>البقشيش</span><span class="res" id="tipAmt">0</span></div>
+    <div class="row"><span>الإجمالي</span><span class="res" id="grand">0</span></div>
+    <div class="row"><span>على كل شخص</span><span class="res tot" id="each">0</span></div>
+  </div>
+
+  <div class="box">
+    <h2>نسبة من رقم</h2>
+    <div class="two">
+      <div><label class="f">النسبة %</label><input id="p1" type="number" inputmode="decimal" step="any"></div>
+      <div><label class="f">من الرقم</label><input id="n1" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span>الناتج</span><span class="res" id="r1">—</span></div>
+  </div>
+
+  <div class="box">
+    <h2>كم نسبة رقم من رقم</h2>
+    <div class="two">
+      <div><label class="f">الرقم</label><input id="a2" type="number" inputmode="decimal" step="any"></div>
+      <div><label class="f">من</label><input id="b2" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span>النسبة</span><span class="res" id="r2">—</span></div>
+  </div>
+
+  <div class="box">
+    <h2>السعر بعد الخصم</h2>
+    <div class="two">
+      <div><label class="f">السعر</label><input id="pr" type="number" inputmode="decimal" step="any"></div>
+      <div><label class="f">الخصم %</label><input id="ds" type="number" inputmode="decimal" step="any"></div>
+    </div>
+    <div class="row" style="margin-top:12px"><span>السعر الجديد</span><span class="res" id="r3">—</span></div>
+    <div class="row"><span>توفّر</span><span class="res" id="r4">—</span></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var num = function (id) { var v = parseFloat($(id).value); return isNaN(v) ? null : v; };
+  var f = function (n) { return Number(n.toFixed(2)).toLocaleString("en", { maximumFractionDigits: 2 }); };
+
+  function bill() {
+    var b = num("bill") || 0, t = num("tip") || 0, p = Math.max(1, Math.floor(num("ppl") || 1));
+    var tipAmt = b * t / 100, g = b + tipAmt;
+    $("tipAmt").textContent = f(tipAmt); $("grand").textContent = f(g); $("each").textContent = f(g / p);
+  }
+  function pct1() {
+    var p = num("p1"), n = num("n1");
+    $("r1").textContent = p === null || n === null ? "—" : f(n * p / 100);
+  }
+  function pct2() {
+    var a = num("a2"), b = num("b2");
+    $("r2").textContent = a === null || b === null || b === 0 ? "—" : f(a / b * 100) + "%";
+  }
+  function disc() {
+    var p = num("pr"), d = num("ds");
+    if (p === null || d === null) { $("r3").textContent = "—"; $("r4").textContent = "—"; return; }
+    $("r3").textContent = f(p * (1 - d / 100)); $("r4").textContent = f(p * d / 100);
+  }
+
+  [["bill", bill], ["tip", bill], ["ppl", bill], ["p1", pct1], ["n1", pct1],
+   ["a2", pct2], ["b2", pct2], ["pr", disc], ["ds", disc]].forEach(function (x) {
+    $(x[0]).addEventListener("input", x[1]);
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (b) {
+    b.addEventListener("click", function () { $("tip").value = b.getAttribute("data-t"); bill(); });
+  });
+  bill();
+})();
+</script>
+</body>
+</html>

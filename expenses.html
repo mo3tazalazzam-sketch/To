@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>مصاريفي</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; min-height: 100vh; padding: 16px 16px 40px;
+  background: #0f172a; color: #e2e8f0;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+.wrap { max-width: 460px; margin: 0 auto; }
+.back { display: inline-block; color: #38bdf8; text-decoration: none; font-size: 15px; padding: 6px 0; }
+h1 { font-size: 22px; margin: 6px 0 16px; text-align: center; }
+.box { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.row:last-child { margin-bottom: 0; }
+label.f { display: block; font-size: 14px; color: #94a3b8; margin-bottom: 6px; }
+input, select {
+  width: 100%; padding: 13px; font-size: 17px; font-family: inherit;
+  background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px;
+}
+input:focus, select:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+button {
+  padding: 14px; font-size: 16px; font-weight: bold; border: 0; border-radius: 14px;
+  cursor: pointer; font-family: inherit; background: #334155; color: #e2e8f0;
+}
+button:active { transform: scale(.97); }
+button.main { background: #38bdf8; color: #0f172a; }
+button.danger { background: #7f1d1d; color: #fecaca; }
+.grow { flex: 1; }
+.big { font-size: 34px; font-weight: bold; text-align: center; color: #f8fafc; word-break: break-all; }
+.muted { color: #94a3b8; font-size: 14px; }
+.center { text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 9px 14px; font-size: 15px; border-radius: 20px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; }
+.chip.on { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+.item { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid #334155; }
+.item:last-child { border-bottom: 0; }
+.item .info { flex: 1; min-width: 0; }
+.item .info b { display: block; font-size: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.item .amt { font-weight: bold; color: #f87171; direction: ltr; }
+.item .del { padding: 6px 10px; font-size: 14px; background: transparent; color: #64748b; }
+.bar { height: 8px; border-radius: 4px; background: #334155; overflow: hidden; margin-top: 4px; }
+.bar i { display: block; height: 100%; background: #38bdf8; border-radius: 4px; }
+.cat { margin-bottom: 10px; }
+.cat .row { margin-bottom: 0; font-size: 15px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← الرئيسية</a>
+  <h1>💰 مصاريفي</h1>
+
+  <div class="box">
+    <div class="muted center" id="periodLabel">مجموع هذا الشهر</div>
+    <div class="big" id="total">0</div>
+  </div>
+
+  <div class="box">
+    <label class="f">المبلغ</label>
+    <input id="amount" type="number" inputmode="decimal" placeholder="0.00" step="0.01">
+    <div style="height:10px"></div>
+    <label class="f">النوع</label>
+    <select id="cat">
+      <option>أكل</option><option>مواصلات</option><option>فواتير</option>
+      <option>تسوّق</option><option>ترفيه</option><option>صحة</option><option>أخرى</option>
+    </select>
+    <div style="height:10px"></div>
+    <label class="f">ملاحظة (اختياري)</label>
+    <input id="note" type="text" maxlength="60" placeholder="مثلًا: غدا">
+    <div style="height:12px"></div>
+    <button class="main" id="add" style="width:100%">إضافة</button>
+  </div>
+
+  <div class="box">
+    <div class="chips" id="filters">
+      <button class="chip on" data-f="month">هذا الشهر</button>
+      <button class="chip" data-f="all">الكل</button>
+    </div>
+  </div>
+
+  <div class="box" id="catsBox" style="display:none"></div>
+  <div class="box" id="listBox"></div>
+  <button class="danger" id="clear" style="width:100%">مسح كل المصاريف</button>
+</div>
+
+<script>
+(function () {
+  var KEY = "expenses_v1";
+  var $ = function (id) { return document.getElementById(id); };
+  var items = [];
+  var filter = "month";
+
+  function load() {
+    try { var s = localStorage.getItem(KEY); items = s ? JSON.parse(s) : []; if (!Array.isArray(items)) items = []; }
+    catch (e) { items = []; }
+  }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(items)); } catch (e) {} }
+
+  function fmt(n) { return Number(n).toLocaleString("en", { maximumFractionDigits: 2 }); }
+  function sameMonth(iso) {
+    var d = new Date(iso), n = new Date();
+    return d.getFullYear() === n.getFullYear() && d.getMonth() === n.getMonth();
+  }
+
+  function render() {
+    var shown = items.filter(function (x) { return filter === "all" || sameMonth(x.date); });
+    shown.sort(function (a, b) { return b.date < a.date ? -1 : 1; });
+    var sum = shown.reduce(function (t, x) { return t + x.amount; }, 0);
+    $("total").textContent = fmt(sum);
+    $("periodLabel").textContent = filter === "all" ? "مجموع كل المصاريف" : "مجموع هذا الشهر";
+
+    // حسب النوع
+    var by = {};
+    shown.forEach(function (x) { by[x.cat] = (by[x.cat] || 0) + x.amount; });
+    var cats = Object.keys(by).sort(function (a, b) { return by[b] - by[a]; });
+    var cb = $("catsBox");
+    cb.innerHTML = "";
+    cb.style.display = cats.length ? "block" : "none";
+    cats.forEach(function (c) {
+      var d = document.createElement("div"); d.className = "cat";
+      var r = document.createElement("div"); r.className = "row";
+      var a = document.createElement("span"); a.textContent = c;
+      var b = document.createElement("span"); b.textContent = fmt(by[c]);
+      r.appendChild(a); r.appendChild(b);
+      var bar = document.createElement("div"); bar.className = "bar";
+      var i = document.createElement("i"); i.style.width = (sum ? (by[c] / sum) * 100 : 0) + "%";
+      bar.appendChild(i); d.appendChild(r); d.appendChild(bar); cb.appendChild(d);
+    });
+
+    // القائمة
+    var lb = $("listBox");
+    lb.innerHTML = "";
+    if (!shown.length) {
+      var e = document.createElement("div"); e.className = "muted center"; e.textContent = "ما في مصاريف بعد";
+      lb.appendChild(e); return;
+    }
+    shown.forEach(function (x) {
+      var row = document.createElement("div"); row.className = "item";
+      var info = document.createElement("div"); info.className = "info";
+      var t = document.createElement("b"); t.textContent = x.note || x.cat;
+      var s = document.createElement("span"); s.className = "muted";
+      s.textContent = x.cat + " · " + new Date(x.date).toLocaleDateString("en-GB");
+      info.appendChild(t); info.appendChild(s);
+      var amt = document.createElement("div"); amt.className = "amt"; amt.textContent = fmt(x.amount);
+      var del = document.createElement("button"); del.className = "del"; del.textContent = "✕";
+      del.addEventListener("click", function () {
+        items = items.filter(function (y) { return y.id !== x.id; }); save(); render();
+      });
+      row.appendChild(info); row.appendChild(amt); row.appendChild(del); lb.appendChild(row);
+    });
+  }
+
+  $("add").addEventListener("click", function () {
+    var v = parseFloat($("amount").value);
+    if (!(v > 0)) { $("amount").focus(); return; }
+    items.push({
+      id: Date.now() + Math.random(), amount: v, cat: $("cat").value,
+      note: $("note").value.trim(), date: new Date().toISOString()
+    });
+    save(); $("amount").value = ""; $("note").value = ""; render();
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll("#filters .chip"), function (b) {
+    b.addEventListener("click", function () {
+      filter = b.getAttribute("data-f");
+      Array.prototype.forEach.call(document.querySelectorAll("#filters .chip"), function (o) { o.classList.toggle("on", o === b); });
+      render();
+    });
+  });
+
+  $("clear").addEventListener("click", function () {
+    if (items.length && confirm("تمسح كل المصاريف؟ ما بتقدر ترجعها.")) { items = []; save(); render(); }
+  });
+
+  load(); render();
+})();
+</script>
+</body>
+</html>

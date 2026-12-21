@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>محوّل الوحدات</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; min-height: 100vh; padding: 16px 16px 40px;
+  background: #0f172a; color: #e2e8f0;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+.wrap { max-width: 460px; margin: 0 auto; }
+.back { display: inline-block; color: #38bdf8; text-decoration: none; font-size: 15px; padding: 6px 0; }
+h1 { font-size: 22px; margin: 6px 0 16px; text-align: center; }
+.box { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.row:last-child { margin-bottom: 0; }
+label.f { display: block; font-size: 14px; color: #94a3b8; margin-bottom: 6px; }
+input, select {
+  width: 100%; padding: 13px; font-size: 17px; font-family: inherit;
+  background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px;
+}
+input:focus, select:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+button {
+  padding: 14px; font-size: 16px; font-weight: bold; border: 0; border-radius: 14px;
+  cursor: pointer; font-family: inherit; background: #334155; color: #e2e8f0;
+}
+button:active { transform: scale(.97); }
+button.main { background: #38bdf8; color: #0f172a; }
+button.danger { background: #7f1d1d; color: #fecaca; }
+.grow { flex: 1; }
+.big { font-size: 34px; font-weight: bold; text-align: center; color: #f8fafc; word-break: break-all; }
+.muted { color: #94a3b8; font-size: 14px; }
+.center { text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 9px 14px; font-size: 15px; border-radius: 20px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; }
+.chip.on { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+#result { direction: ltr; margin-top: 4px; }
+#resUnit { text-align: center; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← الرئيسية</a>
+  <h1>📏 محوّل الوحدات</h1>
+
+  <div class="box"><div class="chips" id="cats"></div></div>
+
+  <div class="box">
+    <label class="f">القيمة</label>
+    <input id="val" type="number" inputmode="decimal" value="1" step="any">
+    <div style="height:12px"></div>
+    <label class="f">من</label>
+    <select id="from"></select>
+    <div class="center" style="margin:10px 0"><button id="swap">⇅ بدّل</button></div>
+    <label class="f">إلى</label>
+    <select id="to"></select>
+  </div>
+
+  <div class="box">
+    <div class="muted center">النتيجة</div>
+    <div class="big" id="result">—</div>
+    <div class="muted" id="resUnit"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  // كل وحدة: [الاسم، معامل التحويل للوحدة الأساسية]
+  var CATS = {
+    length: { name: "الطول", u: {
+      m: ["متر", 1], km: ["كيلومتر", 1000], cm: ["سنتيمتر", 0.01], mm: ["مليمتر", 0.001],
+      mi: ["ميل", 1609.344], yd: ["ياردة", 0.9144], ft: ["قدم", 0.3048], inch: ["إنش", 0.0254] } },
+    weight: { name: "الوزن", u: {
+      kg: ["كيلوغرام", 1], g: ["غرام", 0.001], mg: ["ملغرام", 0.000001], ton: ["طن", 1000],
+      lb: ["باوند", 0.45359237], oz: ["أونصة", 0.028349523125] } },
+    area: { name: "المساحة", u: {
+      m2: ["متر مربع", 1], dunum: ["دونم", 1000], ha: ["هكتار", 10000], km2: ["كيلومتر مربع", 1000000],
+      ft2: ["قدم مربع", 0.09290304], acre: ["إيكر", 4046.8564224] } },
+    volume: { name: "الحجم", u: {
+      l: ["لتر", 1], ml: ["مليلتر", 0.001], m3: ["متر مكعب", 1000],
+      gal: ["غالون (أمريكي)", 3.785411784], cup: ["كوب (أمريكي)", 0.2365882365] } },
+    speed: { name: "السرعة", u: {
+      ms: ["متر/ثانية", 1], kmh: ["كم/ساعة", 1 / 3.6], mph: ["ميل/ساعة", 0.44704], kn: ["عقدة", 0.514444444] } },
+    temp: { name: "الحرارة", u: { c: ["مئوية °C", 0], f: ["فهرنهايت °F", 0], k: ["كلفن K", 0] } }
+  };
+  var cat = "length";
+  var $ = function (id) { return document.getElementById(id); };
+
+  function toC(v, u) { return u === "c" ? v : u === "f" ? (v - 32) * 5 / 9 : v - 273.15; }
+  function fromC(c, u) { return u === "c" ? c : u === "f" ? c * 9 / 5 + 32 : c + 273.15; }
+
+  function convert(v, from, to) {
+    if (cat === "temp") return fromC(toC(v, from), to);
+    var u = CATS[cat].u;
+    return v * u[from][1] / u[to][1];
+  }
+
+  function fill(sel, keep) {
+    var u = CATS[cat].u, keys = Object.keys(u);
+    sel.innerHTML = "";
+    keys.forEach(function (k) {
+      var o = document.createElement("option"); o.value = k; o.textContent = u[k][0]; sel.appendChild(o);
+    });
+    sel.value = keep && u[keep] ? keep : keys[0];
+  }
+
+  function calc() {
+    var v = parseFloat($("val").value);
+    if (isNaN(v)) { $("result").textContent = "—"; $("resUnit").textContent = ""; return; }
+    var r = convert(v, $("from").value, $("to").value);
+    $("result").textContent = Number(r.toPrecision(10)).toLocaleString("en", { maximumFractionDigits: 8 });
+    $("resUnit").textContent = CATS[cat].u[$("to").value][0];
+  }
+
+  function setCat(c) {
+    cat = c;
+    Array.prototype.forEach.call($("cats").children, function (b) { b.classList.toggle("on", b.getAttribute("data-c") === c); });
+    fill($("from")); fill($("to"));
+    var keys = Object.keys(CATS[c].u);
+    $("to").value = keys[1] || keys[0];
+    calc();
+  }
+
+  Object.keys(CATS).forEach(function (k) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.textContent = CATS[k].name; b.setAttribute("data-c", k);
+    b.addEventListener("click", function () { setCat(k); });
+    $("cats").appendChild(b);
+  });
+
+  $("val").addEventListener("input", calc);
+  $("from").addEventListener("change", calc);
+  $("to").addEventListener("change", calc);
+  $("swap").addEventListener("click", function () {
+    var a = $("from").value; $("from").value = $("to").value; $("to").value = a; calc();
+  });
+
+  setCat("length");
+})();
+</script>
+</body>
+</html>

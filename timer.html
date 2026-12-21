@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>ساعة إيقاف ومؤقت</title>
+<style>
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0; min-height: 100vh; padding: 16px 16px 40px;
+  background: #0f172a; color: #e2e8f0;
+  font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif;
+}
+.wrap { max-width: 460px; margin: 0 auto; }
+.back { display: inline-block; color: #38bdf8; text-decoration: none; font-size: 15px; padding: 6px 0; }
+h1 { font-size: 22px; margin: 6px 0 16px; text-align: center; }
+.box { background: #1e293b; border-radius: 16px; padding: 16px; margin-bottom: 14px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; }
+.row:last-child { margin-bottom: 0; }
+label.f { display: block; font-size: 14px; color: #94a3b8; margin-bottom: 6px; }
+input, select {
+  width: 100%; padding: 13px; font-size: 17px; font-family: inherit;
+  background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 12px;
+}
+input:focus, select:focus { outline: 2px solid #38bdf8; border-color: transparent; }
+button {
+  padding: 14px; font-size: 16px; font-weight: bold; border: 0; border-radius: 14px;
+  cursor: pointer; font-family: inherit; background: #334155; color: #e2e8f0;
+}
+button:active { transform: scale(.97); }
+button.main { background: #38bdf8; color: #0f172a; }
+button.danger { background: #7f1d1d; color: #fecaca; }
+.grow { flex: 1; }
+.big { font-size: 34px; font-weight: bold; text-align: center; color: #f8fafc; word-break: break-all; }
+.muted { color: #94a3b8; font-size: 14px; }
+.center { text-align: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 9px 14px; font-size: 15px; border-radius: 20px; background: #0f172a; color: #94a3b8; border: 1px solid #334155; }
+.chip.on { background: #38bdf8; color: #0f172a; border-color: #38bdf8; }
+
+.time { direction: ltr; font-size: 54px; font-weight: bold; text-align: center; font-variant-numeric: tabular-nums; margin: 8px 0 16px; color: #f8fafc; }
+.time.done { color: #f87171; }
+.tabs { display: flex; gap: 8px; margin-bottom: 14px; }
+.tabs .chip { flex: 1; text-align: center; padding: 12px; }
+.lap { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #334155; direction: ltr; font-variant-numeric: tabular-nums; }
+.lap:last-child { border-bottom: 0; }
+.inputs { display: flex; gap: 10px; }
+.hide { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="index.html">← الرئيسية</a>
+  <h1>⏱️ ساعة إيقاف ومؤقت</h1>
+
+  <div class="tabs">
+    <button class="chip on" id="tabSw">ساعة إيقاف</button>
+    <button class="chip" id="tabTm">مؤقت</button>
+  </div>
+
+  <div id="sw">
+    <div class="box">
+      <div class="time" id="swTime">00:00.00</div>
+      <div class="row">
+        <button class="main grow" id="swGo">ابدأ</button>
+        <button class="grow" id="swLap">دورة</button>
+        <button class="grow" id="swReset">صفّر</button>
+      </div>
+    </div>
+    <div class="box hide" id="laps"></div>
+  </div>
+
+  <div id="tm" class="hide">
+    <div class="box">
+      <div class="time" id="tmTime">05:00</div>
+      <div class="inputs" id="tmInputs">
+        <div style="flex:1"><label class="f">دقائق</label><input id="mm" type="number" inputmode="numeric" min="0" max="999" value="5"></div>
+        <div style="flex:1"><label class="f">ثواني</label><input id="ss" type="number" inputmode="numeric" min="0" max="59" value="0"></div>
+      </div>
+      <div class="chips" style="margin:12px 0">
+        <button class="chip" data-q="60">1 د</button>
+        <button class="chip" data-q="180">3 د</button>
+        <button class="chip" data-q="300">5 د</button>
+        <button class="chip" data-q="600">10 د</button>
+        <button class="chip" data-q="1500">25 د</button>
+      </div>
+      <div class="row">
+        <button class="main grow" id="tmGo">ابدأ</button>
+        <button class="grow" id="tmReset">صفّر</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var pad = function (n, l) { n = String(n); while (n.length < (l || 2)) n = "0" + n; return n; };
+
+  /* ---------- التبويبات ---------- */
+  function tab(which) {
+    $("sw").classList.toggle("hide", which !== "sw");
+    $("tm").classList.toggle("hide", which !== "tm");
+    $("tabSw").classList.toggle("on", which === "sw");
+    $("tabTm").classList.toggle("on", which === "tm");
+  }
+  $("tabSw").addEventListener("click", function () { tab("sw"); });
+  $("tabTm").addEventListener("click", function () { tab("tm"); });
+
+  /* ---------- ساعة الإيقاف ---------- */
+  var swRun = false, swStart = 0, swBase = 0, swTimer = null, laps = [], lastLap = 0;
+  function swNow() { return swBase + (swRun ? Date.now() - swStart : 0); }
+  function fmtSw(ms) {
+    var cs = Math.floor(ms / 10) % 100, s = Math.floor(ms / 1000) % 60, m = Math.floor(ms / 60000);
+    return pad(m) + ":" + pad(s) + "." + pad(cs);
+  }
+  function swDraw() { $("swTime").textContent = fmtSw(swNow()); }
+  $("swGo").addEventListener("click", function () {
+    if (!swRun) { swRun = true; swStart = Date.now(); swTimer = setInterval(swDraw, 40); $("swGo").textContent = "إيقاف"; }
+    else { swBase = swNow(); swRun = false; clearInterval(swTimer); swDraw(); $("swGo").textContent = "تابع"; }
+  });
+  $("swLap").addEventListener("click", function () {
+    var t = swNow(); if (t === 0) return;
+    laps.unshift({ n: laps.length + 1, total: t, split: t - lastLap }); lastLap = t; drawLaps();
+  });
+  $("swReset").addEventListener("click", function () {
+    swRun = false; clearInterval(swTimer); swBase = 0; lastLap = 0; laps = [];
+    $("swGo").textContent = "ابدأ"; swDraw(); drawLaps();
+  });
+  function drawLaps() {
+    var box = $("laps"); box.innerHTML = ""; box.classList.toggle("hide", !laps.length);
+    laps.forEach(function (l) {
+      var d = document.createElement("div"); d.className = "lap";
+      var a = document.createElement("span"); a.textContent = "#" + l.n + "  +" + fmtSw(l.split);
+      var b = document.createElement("span"); b.textContent = fmtSw(l.total);
+      d.appendChild(a); d.appendChild(b); box.appendChild(d);
+    });
+  }
+
+  /* ---------- المؤقت ---------- */
+  var tmRun = false, tmEnd = 0, tmLeft = 300000, tmTimer = null, tmTotal = 300000;
+  function fmtTm(ms) {
+    var s = Math.ceil(ms / 1000), m = Math.floor(s / 60);
+    return pad(m) + ":" + pad(s % 60);
+  }
+  function fromInputs() {
+    var m = Math.max(0, Math.min(999, parseInt($("mm").value, 10) || 0));
+    var s = Math.max(0, Math.min(59, parseInt($("ss").value, 10) || 0));
+    return (m * 60 + s) * 1000;
+  }
+  function tmDraw() { $("tmTime").textContent = fmtTm(tmLeft); }
+  function setInputs(sec) { $("mm").value = Math.floor(sec / 60); $("ss").value = sec % 60; }
+  function beep() {
+    try { if (navigator.vibrate) navigator.vibrate([400, 200, 400, 200, 400]); } catch (e) {}
+    try {
+      var C = window.AudioContext || window.webkitAudioContext, ctx = new C(), n = 0;
+      (function tone() {
+        if (n >= 4) return; n++;
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = "sine"; o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.3, ctx.currentTime);
+        o.start(); o.stop(ctx.currentTime + 0.3);
+        setTimeout(tone, 500);
+      })();
+    } catch (e) {}
+  }
+  function tmTick() {
+    tmLeft = tmEnd - Date.now();
+    if (tmLeft <= 0) {
+      tmLeft = 0; tmRun = false; clearInterval(tmTimer); tmDraw();
+      $("tmTime").classList.add("done"); $("tmGo").textContent = "ابدأ"; $("tmInputs").classList.remove("hide");
+      beep(); return;
+    }
+    tmDraw();
+  }
+  $("tmGo").addEventListener("click", function () {
+    $("tmTime").classList.remove("done");
+    if (tmRun) {
+      tmRun = false; clearInterval(tmTimer); tmLeft = tmEnd - Date.now(); $("tmGo").textContent = "تابع"; return;
+    }
+    if (tmLeft <= 0 || $("tmGo").textContent === "ابدأ") {
+      tmLeft = fromInputs(); tmTotal = tmLeft;
+    }
+    if (tmLeft <= 0) return;
+    tmEnd = Date.now() + tmLeft; tmRun = true; $("tmInputs").classList.add("hide");
+    $("tmGo").textContent = "إيقاف مؤقت";
+    clearInterval(tmTimer); tmTimer = setInterval(tmTick, 200); tmTick();
+  });
+  $("tmReset").addEventListener("click", function () {
+    tmRun = false; clearInterval(tmTimer); $("tmTime").classList.remove("done");
+    $("tmInputs").classList.remove("hide"); $("tmGo").textContent = "ابدأ";
+    tmLeft = fromInputs(); tmDraw();
+  });
+  ["mm", "ss"].forEach(function (id) {
+    $(id).addEventListener("input", function () { if (!tmRun) { tmLeft = fromInputs(); tmDraw(); } });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-q]"), function (b) {
+    b.addEventListener("click", function () {
+      if (tmRun) return;
+      setInputs(parseInt(b.getAttribute("data-q"), 10)); tmLeft = fromInputs(); tmDraw();
+      $("tmGo").textContent = "ابدأ"; $("tmTime").classList.remove("done");
+    });
+  });
+
+  swDraw(); tmLeft = fromInputs(); tmDraw();
+})();
+</script>
+</body>
+</html>
